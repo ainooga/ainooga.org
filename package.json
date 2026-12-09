@@ -88,7 +88,7 @@
     "eslint-plugin-svelte": "^3.5.0",
     "globals": "^17.6.0",
     "gray-matter": "^4.0.3",
-    "jsdom": "^26.0.0",
+    "jsdom": "^31.0.1",
     "lint-staged": "^15.5.0",
     "miniflare": "5.20261201.0-beta",
     "prettier": "^3.5.0",
