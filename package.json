@@ -69,7 +69,7 @@
     "*.{jpg,jpeg,png,gif}": []
   },
   "dependencies": {
-    "dompurify": "^3.4.18",
+    "dompurify": "^3.5.1",
     "marked": "^15.0.0",
     "svelte": "^5.56.0"
   },
