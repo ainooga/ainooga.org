@@ -1,0 +1,26 @@
+version: 2
+updates:
+  # pnpm: Dependabot reads package.json + pnpm-lock.yaml at the root.
+  # Minor and patch ride in one grouped PR; each major gets its own PR.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Skip releases younger than 3 days: most bad publishes are yanked by then.
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 3
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 2
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
