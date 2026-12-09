@@ -8,13 +8,23 @@ const dom = [
   'tests/unit/{poll-api,poll-state,turnstile}.test.ts',
 ];
 
+// Projects that `extends: true` inherit this value, and the inherited value wins over a
+// CLI `--maxWorkers`. Lanes therefore cap concurrency through the environment instead.
+const requested = process.env.AINOOGA_VITEST_WORKERS;
+if (requested !== undefined && !/^[1-9]\d*$/.test(requested))
+  throw new Error(
+    `AINOOGA_VITEST_WORKERS: expected a positive worker cap, got "${requested}"`,
+  );
+const maxWorkers =
+  requested === undefined ? Math.min(8, availableParallelism()) : Number(requested);
+
 export default defineConfig({
   plugins: [svelte()],
   resolve: { alias: { $lib: resolve('./src/lib') } },
   test: {
     globals: true,
     allowOnly: false,
-    maxWorkers: Math.min(8, availableParallelism()),
+    maxWorkers,
     projects: [
       {
         extends: true,

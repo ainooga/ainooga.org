@@ -43,11 +43,9 @@ export async function runLanes(lanes) {
   const terminate = () => stop(143);
   process.on('SIGINT', interrupt);
   process.on('SIGTERM', terminate);
-  function run({ name, cmd, args }) {
-    const env =
-      name === 'browser' && cache
-        ? { ...process.env, PWTEST_CACHE_DIR: cache }
-        : process.env;
+  function run({ name, cmd, args, env: extra }) {
+    const env = { ...process.env, ...extra };
+    if (name === 'browser' && cache) env.PWTEST_CACHE_DIR = cache;
     const child = spawn(cmd, args, { stdio: 'inherit', detached: true, env });
     if (child.pid) groups.add(child.pid);
     process.stderr.write(
@@ -99,11 +97,14 @@ function lane(name, cap, projects) {
     args: [
       'run',
       '--no-cache',
-      `--maxWorkers=${limit}`,
       // Per-case durations are only wanted when measuring a runner, not in a hook.
       ...(process.env.AINOOGA_VERBOSE === '1' ? ['--reporter=verbose'] : []),
+      // An explicit --reporter replaces the defaults, which would drop Actions annotations.
+      ...(process.env.GITHUB_ACTIONS === 'true' ? ['--reporter=github-actions'] : []),
       ...projects.flatMap((p) => ['--project', p]),
     ],
+    // Projects inherit the root cap, so a CLI --maxWorkers has no effect on them.
+    env: { AINOOGA_VITEST_WORKERS: String(limit) },
   };
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

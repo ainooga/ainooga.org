@@ -13,6 +13,9 @@ import { fileDatabase } from '../helpers/file-database';
 const open = fileDatabase();
 
 it('recovers when D1 commits the second import but the CLI never receives its reply', async () => {
+  // Create the temp directory first: a failure here must not leak the D1 lease, whose
+  // undisposed cleanup error would hide the real cause.
+  const directory = await mkdtemp(join(tmpdir(), 'member-cli-'));
   const f = await memberFixture(open);
   const calls: [string, number][] = [];
   const server = createServer(async (req, res) => {
@@ -39,7 +42,6 @@ it('recovers when D1 commits the second import but the CLI never receives its re
     res.writeHead(response.status, Object.fromEntries(response.headers));
     res.end(await response.text());
   });
-  const directory = await mkdtemp(join(tmpdir(), 'member-cli-'));
   try {
     const origin = await listen(server);
     const path = join(directory, 'members.json');
