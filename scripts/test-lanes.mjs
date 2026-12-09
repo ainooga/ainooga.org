@@ -49,7 +49,9 @@ export async function runLanes(lanes) {
     const child = spawn(cmd, args, { stdio: 'inherit', detached: true, env });
     if (child.pid) groups.add(child.pid);
     process.stderr.write(
-      `[lanes] +${Math.round(performance.now() - start)}ms start ${name}: ${[cmd, ...args].join(' ')}\n`,
+      `[lanes] +${Math.round(performance.now() - start)}ms start ${name}${
+        extra?.AINOOGA_VITEST_WORKERS ? ` workers=${extra.AINOOGA_VITEST_WORKERS}` : ''
+      }: ${[cmd, ...args].join(' ')}\n`,
     );
     return new Promise((resolve) => {
       child.on('error', (error) => {
@@ -80,16 +82,15 @@ export async function runLanes(lanes) {
   return status;
 }
 
-function lane(name, cap, projects) {
+function lane(name, cap, projects, share = (cpus) => Math.floor(cpus / 2)) {
   const key = `AINOOGA_${name.toUpperCase()}_WORKERS`;
   const override = process.env[key];
   if (override !== undefined && !/^[1-9]\d*$/.test(override))
     throw new Error(`${key}: expected a positive worker cap`);
+  const cpus = availableParallelism();
   const limit = Math.min(
-    availableParallelism(),
-    override === undefined
-      ? Math.max(1, Math.min(cap, Math.floor(availableParallelism() / 2)))
-      : Number(override),
+    cpus,
+    override === undefined ? Math.max(1, Math.min(cap, share(cpus))) : Number(override),
   );
   return {
     name,
@@ -109,7 +110,9 @@ function lane(name, cap, projects) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const lanes = [
-    lane('db', 7, ['db']),
+    // The D1 lane is the long pole and its cases wait on workerd I/O, so it keeps all but
+    // one core. The fast lane finishes first and only needs half.
+    lane('db', 7, ['db'], (cpus) => cpus - 1),
     lane('fast', 4, ['node', 'dom']),
     { name: 'browser', cmd: 'node_modules/.bin/playwright', args: ['test'] },
   ];
