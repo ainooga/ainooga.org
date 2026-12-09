@@ -1,15 +1,17 @@
 // @vitest-environment node
 import { afterEach, expect, it, vi } from 'vitest';
+import { fileDatabase } from '../helpers/file-database';
 import { memberFixture, memberInput } from '../helpers/members';
 import { insertSubscriber } from '../../worker/src/db/newsletter';
 let f: Awaited<ReturnType<typeof memberFixture>>;
+const open = fileDatabase();
 afterEach(async () => {
   await f?.dispose();
   vi.restoreAllMocks();
 });
 
 it('reuses a newsletter/poll person while preserving identity, consent, company relationships and attendance', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const input = memberInput();
   input.email = ' Voter@Example.com '.trim();
   await f.store.execute([
@@ -64,7 +66,7 @@ it('reuses a newsletter/poll person while preserving identity, consent, company 
 });
 
 it('applies invitation opt-outs, retains their dates and never restores consent', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const input = memberInput();
   await f.importMember(input);
   await f.store.execute([
@@ -102,7 +104,7 @@ it('applies invitation opt-outs, retains their dates and never restores consent'
 });
 
 it('fills only missing event metadata and deduplicates shared contact values and events', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const first = memberInput();
   first.participations[0]!.event.endsAt = null;
   first.participations[0]!.event.location = null;
@@ -145,7 +147,7 @@ it('fills only missing event metadata and deduplicates shared contact values and
 });
 
 it('preserves event dates when an imported end would precede an existing start', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   await f.importMember(memberInput());
   await f.store.execute([
     "UPDATE events SET starts_at='2026-03-01T00:00:00.000Z',ends_at=NULL",
@@ -160,7 +162,7 @@ it('preserves event dates when an imported end would precede an existing start',
 });
 
 it('rolls back the entire member on a late SQL failure and redacts diagnostics', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const logged: unknown[] = [];
   vi.spyOn(console, 'error').mockImplementation((value) => {
     logged.push(value);
@@ -188,7 +190,7 @@ it('rolls back the entire member on a late SQL failure and redacts diagnostics',
 });
 
 it('reports and fills blank fields consistently and races safely with newsletter signup', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const input = memberInput();
   const [response] = await Promise.all([
     f.importMember(input),

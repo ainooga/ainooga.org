@@ -14,8 +14,9 @@ export function fileDatabase() {
   let pool: ReturnType<typeof bindingPool>;
   // Vitest requires a destructuring pattern for its fixture argument.
   // eslint-disable-next-line no-empty-pattern
-  beforeAll(({}, suite) => {
+  beforeAll(async ({}, suite) => {
     pool = bindingPool(cases(suite));
+    await pool.warm();
   });
   afterAll(async () => pool?.dispose());
   return () => pool.open();

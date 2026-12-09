@@ -1,15 +1,17 @@
 // @vitest-environment node
 import { afterEach, expect, it } from 'vitest';
+import { fileDatabase } from '../helpers/file-database';
 import { memberFixture, memberInput } from '../helpers/members';
 import { ORGANIZER_TOKEN, SITE } from '../helpers/auth';
 import { handleAuth } from '../../worker/src/auth/router';
 let f: Awaited<ReturnType<typeof memberFixture>>;
+const open = fileDatabase();
 afterEach(async () => {
   await f?.dispose();
 });
 
 it('requires a current organizer token for both endpoints before inspecting private input', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   for (const preview of [true, false]) {
     for (const token of [
       '',
@@ -38,7 +40,7 @@ it('requires a current organizer token for both endpoints before inspecting priv
 });
 
 it('enforces readiness, methods, JSON limits and rate limiting', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const request = (method: string, body?: string, type = 'application/json') =>
     handleAuth(
       new Request(`${SITE}/api/admin/members/import`, {
@@ -63,7 +65,7 @@ it('enforces readiness, methods, JSON limits and rate limiting', async () => {
 });
 
 it('rejects privilege fields, unsafe URLs and malformed records without writes', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const invalid = [
     { ...memberInput(), personId: 1 },
     { ...memberInput(), verifiedAt: '2026-01-01' },
@@ -89,7 +91,7 @@ it('rejects privilege fields, unsafe URLs and malformed records without writes',
 });
 
 it('blocks conflicting source/email associations atomically, including racing imports', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const one = memberInput();
   const other = { ...memberInput(), email: 'other-import@example.com' };
   const responses = await Promise.all([f.importMember(one), f.importMember(other)]);
@@ -112,7 +114,7 @@ it('blocks conflicting source/email associations atomically, including racing im
 });
 
 it('treats SQL and HTML shaped fields as values without echoing them in reports', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const input = memberInput();
   input.name = "Robert'); DROP TABLE people; -- <script>bad</script>";
   input.sourceKey = "source');DELETE FROM people;--";

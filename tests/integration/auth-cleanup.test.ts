@@ -2,10 +2,13 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { authFixture, responseCookie, verifiedLogin } from '../helpers/auth';
 import { cleanupAuth } from '../../worker/src/auth/cleanup';
+import { fileDatabase } from '../helpers/file-database';
+
+const open = fileDatabase();
 
 let f: Awaited<ReturnType<typeof authFixture>>;
 beforeEach(async () => {
-  f = await authFixture();
+  f = await authFixture(true, open);
 });
 afterEach(async () => {
   await f.dispose();

@@ -100,6 +100,8 @@ function lane(name, cap, projects) {
       'run',
       '--no-cache',
       `--maxWorkers=${limit}`,
+      // Per-case durations are only wanted when measuring a runner, not in a hook.
+      ...(process.env.AINOOGA_VERBOSE === '1' ? ['--reporter=verbose'] : []),
       ...projects.flatMap((p) => ['--project', p]),
     ],
   };

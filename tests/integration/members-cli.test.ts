@@ -8,9 +8,12 @@ import { memberFixture, memberInput } from '../helpers/members';
 import { ORGANIZER_TOKEN, SITE } from '../helpers/auth';
 import { handleAuth } from '../../worker/src/auth/router';
 import { cliStartup, close, listen } from '../cli/cli-startup';
+import { fileDatabase } from '../helpers/file-database';
+
+const open = fileDatabase();
 
 it('recovers when D1 commits the second import but the CLI never receives its reply', async () => {
-  const f = await memberFixture();
+  const f = await memberFixture(open);
   const calls: [string, number][] = [];
   const server = createServer(async (req, res) => {
     const chunks: Buffer[] = [];

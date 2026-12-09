@@ -62,6 +62,11 @@ export function bindingPool(size: number) {
   const mf = runtime(Object.fromEntries(keys.map((key) => [key, key])), undefined, token);
   const active = new Set<string>();
   return {
+    // Start workerd once per file inside a hook budget. Cold start otherwise spends the
+    // first case's test timeout, which is the first thing to fail on a loaded CI runner.
+    async warm() {
+      await mf.dispatchFetch('http://localhost/warm');
+    },
     async open() {
       const name = keys.pop();
       if (!name) throw new Error('No fresh D1 binding left');

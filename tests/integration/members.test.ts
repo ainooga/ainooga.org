@@ -1,13 +1,15 @@
 // @vitest-environment node
 import { afterEach, expect, it } from 'vitest';
+import { fileDatabase } from '../helpers/file-database';
 import { memberFixture, memberInput } from '../helpers/members';
 let f: Awaited<ReturnType<typeof memberFixture>>;
+const open = fileDatabase();
 afterEach(async () => {
   await f?.dispose();
 });
 
 it('previews without writes and imports all member relationships repeatably', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const before = await f.store.query('SELECT * FROM people ORDER BY id');
   const preview = await f.importMember(memberInput(), true);
   expect(preview.status).toBe(200);
@@ -53,7 +55,7 @@ it('previews without writes and imports all member relationships repeatably', as
 });
 
 it('serializes concurrent duplicates without orphaned people or events', async () => {
-  f = await memberFixture();
+  f = await memberFixture(open);
   const responses = await Promise.all(
     Array.from({ length: 4 }, () => f.importMember(memberInput())),
   );

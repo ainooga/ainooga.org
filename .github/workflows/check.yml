@@ -27,6 +27,9 @@ jobs:
       - run: pnpm type-check
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:local
+        env:
+          # Per-case durations show a runner-budget creeping toward the timeout.
+          AINOOGA_VERBOSE: '1'
       # Always run capacity: no incomplete path allow-list can bypass SQL changes.
       - run: pnpm test:capacity
       - run: pnpm build

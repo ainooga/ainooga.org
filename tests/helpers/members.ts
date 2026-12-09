@@ -3,8 +3,8 @@ import { handleAuth } from '../../worker/src/auth/router';
 
 export { memberInput } from './member-data';
 
-export async function memberFixture() {
-  const f = await authFixture();
+export async function memberFixture(open?: Parameters<typeof authFixture>[1]) {
+  const f = await authFixture(true, open);
   const call = (body: unknown, preview = false, headers: Record<string, string> = {}) =>
     handleAuth(
       new Request(`${SITE}/api/admin/members/import${preview ? '/preview' : ''}`, {
