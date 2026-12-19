@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { marked } from 'marked';
+import { marked, type Renderer } from 'marked';
 import type { ParsedDoc, ProcessedDoc } from './types.js';
 
 interface ImageRef {
@@ -22,7 +22,41 @@ function resolveImagePath(src: string): string {
 }
 
 const PREVIEW_SOURCE = /\.(jpe?g|png|tiff)$/i;
+const RESPONSIVE_WIDTHS = [600, 800, 1600] as const;
+const IMAGE_SIZES = '(min-width: 1200px) 1136px, calc(100vw - 4rem)';
 const FRONTMATTER_IMAGES = ['banner', 'avatar', 'logo'] as const;
+
+function resolveImageSrcset(src: string): string | undefined {
+  if (!(src.startsWith('./') || src.startsWith('../')) || !PREVIEW_SOURCE.test(src)) {
+    return undefined;
+  }
+  const name = (src.split('/').pop() ?? '').replace(/\.[^.]+$/, '');
+  return RESPONSIVE_WIDTHS.map((w) => `/images/${name}-${w}w.webp ${w}w`).join(', ');
+}
+
+function buildImageRenderer(images: ImageRef[], previewSources: unknown[]): Renderer {
+  const renderer = new marked.Renderer();
+  renderer.image = ({
+    href,
+    title,
+    text,
+  }: {
+    href: string;
+    title: string | null;
+    text: string;
+  }): string => {
+    const resolved = resolveImagePath(href);
+    const srcset = resolveImageSrcset(href);
+    const srcsetAttr =
+      srcset !== undefined ? ` srcset="${srcset}" sizes="${IMAGE_SIZES}"` : '';
+    const alt = text ? ` alt="${text.replace(/"/g, '&quot;')}"` : '';
+    const titleAttr = title != null && title !== '' ? ` title="${title}"` : '';
+    images.push({ src: resolved, alt: text });
+    previewSources.push(href);
+    return `<img src="${resolved}"${srcsetAttr}${alt}${titleAttr} loading="lazy">`;
+  };
+  return renderer;
+}
 
 /** Maps a content-relative raster image ref to its processed Open Graph JPEG. */
 export function ogImagePath(src: string): string | undefined {
@@ -58,25 +92,7 @@ export function renderDoc(doc: ParsedDoc): ProcessedDoc {
   }
 
   // Configure marked to rewrite image srcs
-  const renderer = new marked.Renderer();
-  renderer.image = ({
-    href,
-    title,
-    text,
-  }: {
-    href: string;
-    title: string | null;
-    text: string;
-  }): string => {
-    const resolved = resolveImagePath(href);
-    const alt = text ? ` alt="${text.replace(/"/g, '&quot;')}"` : '';
-    const titleAttr = title != null && title !== '' ? ` title="${title}"` : '';
-    images.push({ src: resolved, alt: text });
-    previewSources.push(href);
-    return `<img src="${resolved}"${alt}${titleAttr} loading="lazy">`;
-  };
-
-  marked.use({ renderer });
+  marked.use({ renderer: buildImageRenderer(images, previewSources) });
 
   const bodyHtml = marked.parse(doc.body, { async: false }) as string;
   const ogImage = pickOgImage(doc.filePath, previewSources);

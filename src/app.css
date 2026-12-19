@@ -100,6 +100,7 @@ body {
   color: var(--color-text);
   background: var(--color-bg);
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 img {
@@ -178,6 +179,28 @@ p:last-child {
   max-width: var(--content-narrow);
   margin: 0 auto;
   padding: 0 var(--space-xl);
+}
+
+.media-wide {
+  width: min(
+    calc(var(--content-max) - 2 * var(--space-xl)),
+    calc(100vw - 2 * var(--space-xl))
+  );
+  max-width: none;
+  margin-left: 50%;
+  transform: translateX(-50%);
+  margin-bottom: var(--space-xl);
+}
+
+.media-wide img {
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+}
+
+@media (max-width: 768px) {
+  .media-wide {
+    width: 100vw;
+  }
 }
 
 .page {

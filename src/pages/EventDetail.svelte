@@ -124,6 +124,10 @@
     margin-bottom: var(--space-md);
   }
 
+  .event-detail__body :global(.media-wide p) {
+    margin-bottom: 0;
+  }
+
   .event-detail__body :global(ul),
   .event-detail__body :global(ol) {
     margin-bottom: var(--space-md);
